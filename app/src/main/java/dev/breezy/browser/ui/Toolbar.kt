@@ -45,8 +45,11 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -117,7 +120,7 @@ fun MovableBrowserBar(
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(vertical = 12.dp),
+            .padding(vertical = 8.dp),
     ) {
         val maxPx = constraints.maxHeight.toFloat()
         var barHeight by remember { mutableIntStateOf(0) }
@@ -233,13 +236,19 @@ fun MovableBrowserBar(
                 onTabs = onTabs,
                 onMenu = onMenu,
             )
-            // VibrantFloatingActionButton applies fillMaxSize() (it expects the toolbar's FAB slot
-            // to size it), so give it an explicit size now that it lives outside that slot.
-            FloatingToolbarDefaults.VibrantFloatingActionButton(
+            // Search: a compact round button the same height as the bar.
+            androidx.compose.material3.FilledIconButton(
                 onClick = onSearch,
-                modifier = Modifier.size(FloatingToolbarDefaults.ContainerSize),
+                modifier = Modifier.size(BarHeight),
+                // Same colours as before (Material's vibrant toolbar button), just smaller.
+                colors = androidx.compose.material3.FloatingToolbarDefaults.vibrantFloatingToolbarColors().let {
+                    androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
+                        containerColor = it.fabContainerColor,
+                        contentColor = it.fabContentColor,
+                    )
+                },
             ) {
-                Icon(Icons.Rounded.Search, contentDescription = "Search or type URL")
+                Icon(Icons.Rounded.Search, contentDescription = "Search or type URL", Modifier.size(IconSize))
             }
         }
     }
@@ -274,9 +283,9 @@ private fun FrostedToolbar(
         }
     }
 
-    HorizontalFloatingToolbar(
-        expanded = expanded,
+    Row(
         modifier = Modifier
+            .height(BarHeight)
             .clip(shape)
             .then(
                 // Real blur needs Android 16 (API 36); older versions get the tinted surface below.
@@ -284,106 +293,123 @@ private fun FrostedToolbar(
                 // No backdrop sampling at all: a solid, slightly translucent surface.
                 else Modifier.background(tint.copy(alpha = 0.94f)),
             )
-            .border(1.dp, outline.copy(alpha = 0.5f), shape),
-        shape = shape,
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-            toolbarContainerColor = Color.Transparent,
-            toolbarContentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        expandedShadowElevation = 0.dp,
-        collapsedShadowElevation = 0.dp,
-        leadingContent = {
-            IconButton(onClick = onShield) {
-                BadgedBox(badge = {
-                    val blocked = tab?.blockedCount ?: 0
-                    if (shieldsActive && blocked > 0) {
-                        Badge { Text(if (blocked > 99) "99+" else blocked.toString()) }
-                    }
-                }) {
-                    Icon(
-                        if (shieldsActive) Icons.Rounded.Shield else Icons.Rounded.RemoveModerator,
-                        contentDescription = "Shields",
-                    )
-                }
-            }
-            // Appears when the page is in another language (tap to translate), and stays lit while
-            // translated (tap to show the original). Nothing is translated until it's tapped.
-            val translated = tab?.translatedFrom != null
-            if (tab?.translateOffer != null || translated) {
-                IconButton(
-                    onClick = onTranslate,
-                    colors = if (translated) androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors()
-                    else androidx.compose.material3.IconButtonDefaults.iconButtonColors(),
-                ) {
-                    Icon(
-                        Icons.Rounded.Translate,
-                        contentDescription = if (translated) "Show original" else
-                            "Translate page from " + dev.breezy.browser.data.Translator.displayName(tab.translateOffer ?: ""),
-                    )
-                }
-            }
-            // Appears when the page has media that can be downloaded.
-            if (mediaCount > 0) {
-                IconButton(onClick = onMedia) {
-                    BadgedBox(badge = { if (mediaCount > 1) Badge { Text(mediaCount.toString()) } }) {
-                        Icon(Icons.Rounded.Download, contentDescription = "Download media on this page")
-                    }
-                }
-            }
-        },
-        trailingContent = {
-            IconButton(onClick = onTabs) {
-                Box(
-                    Modifier
-                        .size(22.dp)
-                        .border(2.dp, LocalContentColor.current, RoundedCornerShape(7.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        if (tabCount > 99) ":D" else tabCount.toString(),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-            IconButton(onClick = onMenu) {
-                Icon(Icons.Rounded.MoreVert, contentDescription = "Menu")
-            }
-        },
+            .border(1.dp, outline.copy(alpha = 0.5f), shape)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier
-                .widthIn(min = 80.dp, max = if (mediaCount > 0) 120.dp else 168.dp)
-                .height(40.dp)
-                .onGloballyPositioned { onPillPositioned(it.boundsInRoot()) }
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onAddress)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val url = tab?.url.orEmpty()
-            val secure = UrlInput.isSecure(url)
-            if (tab?.isPrivate == true) {
-                Icon(Icons.Rounded.VisibilityOff, "Private tab", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.tertiary)
-                Spacer(Modifier.width(6.dp))
-            } else if (url.isNotEmpty()) {
-                Icon(
-                    if (secure) Icons.Rounded.Lock else Icons.Rounded.Language,
-                    contentDescription = if (secure) "Secure" else "Not secure",
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(Modifier.width(6.dp))
+        androidx.compose.runtime.CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            // While scrolling down the bar shrinks to just the address; the buttons slide back in.
+            AnimatedVisibility(expanded, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BarButton(onClick = onShield) {
+                        BadgedBox(badge = {
+                            val blocked = tab?.blockedCount ?: 0
+                            if (shieldsActive && blocked > 0) {
+                                Badge { Text(if (blocked > 99) "99+" else blocked.toString()) }
+                            }
+                        }) {
+                            Icon(
+                                if (shieldsActive) Icons.Rounded.Shield else Icons.Rounded.RemoveModerator,
+                                contentDescription = "Shields",
+                                modifier = Modifier.size(IconSize),
+                            )
+                        }
+                    }
+                    // Appears when the page is in another language (tap to translate), and stays lit while
+                    // translated (tap to show the original). Nothing is translated until it's tapped.
+                    val translated = tab?.translatedFrom != null
+                    if (tab?.translateOffer != null || translated) {
+                        BarButton(
+                            onClick = onTranslate,
+                            colors = if (translated) androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors()
+                            else androidx.compose.material3.IconButtonDefaults.iconButtonColors(),
+                        ) {
+                            Icon(
+                                Icons.Rounded.Translate,
+                                contentDescription = if (translated) "Show original" else
+                                    "Translate page from " + dev.breezy.browser.data.Translator.displayName(tab.translateOffer ?: ""),
+                                modifier = Modifier.size(IconSize),
+                            )
+                        }
+                    }
+                    // Appears when the page has media that can be downloaded.
+                    if (mediaCount > 0) {
+                        BarButton(onClick = onMedia) {
+                            BadgedBox(badge = { if (mediaCount > 1) Badge { Text(mediaCount.toString()) } }) {
+                                Icon(Icons.Rounded.Download, contentDescription = "Download media on this page", modifier = Modifier.size(IconSize))
+                            }
+                        }
+                    }
+                }
             }
-            // While loading, a highlight sweeps through the address (replaces a progress bar).
-            val style = MaterialTheme.typography.labelLarge
-            Text(
-                text = UrlInput.display(url).ifEmpty { "Search" },
-                style = if (tab?.loading == true) style.copy(brush = shimmerBrush(LocalContentColor.current)) else style,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                modifier = Modifier
+                    .widthIn(min = 80.dp, max = if (mediaCount > 0) 128.dp else 176.dp)
+                    .height(36.dp)
+                    .onGloballyPositioned { onPillPositioned(it.boundsInRoot()) }
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onAddress)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val url = tab?.url.orEmpty()
+                val secure = UrlInput.isSecure(url)
+                if (tab?.isPrivate == true) {
+                    Icon(Icons.Rounded.VisibilityOff, "Private tab", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
+                    Spacer(Modifier.width(5.dp))
+                } else if (url.isNotEmpty()) {
+                    Icon(
+                        if (secure) Icons.Rounded.Lock else Icons.Rounded.Language,
+                        contentDescription = if (secure) "Secure" else "Not secure",
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(Modifier.width(5.dp))
+                }
+                // While loading, a highlight sweeps through the address (replaces a progress bar).
+                val style = MaterialTheme.typography.labelLarge
+                Text(
+                    text = UrlInput.display(url).ifEmpty { "Search" },
+                    style = if (tab?.loading == true) style.copy(brush = shimmerBrush(LocalContentColor.current)) else style,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            AnimatedVisibility(expanded, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BarButton(onClick = onTabs) {
+                        Box(
+                            Modifier
+                                .size(19.dp)
+                                .border(1.75.dp, LocalContentColor.current, RoundedCornerShape(6.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                if (tabCount > 99) ":D" else tabCount.toString(),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                    BarButton(onClick = onMenu) {
+                        Icon(Icons.Rounded.MoreVert, contentDescription = "Menu", modifier = Modifier.size(IconSize))
+                    }
+                }
+            }
         }
     }
+}
+
+/** Height of the floating bar and the search button: compact, close to Safari's bottom bar. */
+private val BarHeight = 48.dp
+private val IconSize = 20.dp
+
+@Composable
+private fun BarButton(
+    onClick: () -> Unit,
+    colors: androidx.compose.material3.IconButtonColors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(),
+    content: @Composable () -> Unit,
+) {
+    IconButton(onClick = onClick, modifier = Modifier.size(40.dp), colors = colors, content = content)
 }
 
 /**

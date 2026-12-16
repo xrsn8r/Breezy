@@ -190,7 +190,7 @@ fun BrowserScreen(
             // --- Undo close snackbar ----------------------------------------------------------
             SnackbarHost(
                 snackbar,
-                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp),
             )
 
             // --- Frosted, movable floating toolbar --------------------------------------------

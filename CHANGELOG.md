@@ -2,6 +2,11 @@
 
 Each release's notes on GitHub (and in Breezy's update prompt) come from its section here.
 
+## 1.0.2
+- **Smaller toolbar**, closer to Safari's bottom bar: the frosted bar and the search button are
+  now 48dp tall instead of 64dp, with slightly smaller icons. It still collapses while you scroll,
+  moves when you hold and drag it, and opens tabs on a swipe up.
+
 ## 1.0.1
 - Fixed a crash while typing in the address bar when the search engine suggested the same
   thing twice (for example "ublock origin").

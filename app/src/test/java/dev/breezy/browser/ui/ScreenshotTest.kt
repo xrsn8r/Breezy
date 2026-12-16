@@ -103,6 +103,22 @@ class ScreenshotTest {
         shot("menu-haze")
     }
 
+    @Test fun toolbar() {
+        compose.setContent {
+            BreezyTheme(dark = true) {
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF1B3A2F)),
+                ) {
+                    MovableBrowserBar(
+                        hazeState = dev.chrisbanes.haze.rememberHazeState(), expanded = true, tab = null, tabCount = 1,
+                        shieldsActive = true, onShield = {}, onAddress = {}, onTabs = {}, onMenu = {}, onSearch = {}, onCopyLink = {},
+                    )
+                }
+            }
+        }
+        shot("toolbar")
+    }
+
     @Test fun bookmarks() {
         compose.setContent { BreezyTheme(dark = true) { BookmarksScreen(onOpen = {}, onDismiss = {}) } }
         shot("bookmarks")

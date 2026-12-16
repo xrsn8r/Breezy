@@ -2,6 +2,10 @@
 
 Each release's notes on GitHub (and in Breezy's update prompt) come from its section here.
 
+## 1.0.3
+- **Search lives in the address bar**: the separate search button is gone. Tap the address to
+  search or type a URL; on the home page it shows a search icon. The address has more room.
+
 ## 1.0.2
 - **Smaller toolbar**, closer to Safari's bottom bar: the frosted bar and the search button are
   now 48dp tall instead of 64dp, with slightly smaller icons. It still collapses while you scroll,

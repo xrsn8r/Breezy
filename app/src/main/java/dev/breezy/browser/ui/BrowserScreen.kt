@@ -204,7 +204,6 @@ fun BrowserScreen(
                 onAddress = { showOmnibox() },
                 onTabs = { tabsOpen = true },
                 onMenu = { menuOpen = true },
-                onSearch = { showOmnibox() },
                 mediaCount = tab?.detectedMedia?.size ?: 0,
                 onMedia = { mediaOpen = true },
                 onTranslate = { tab?.let { if (it.translatedFrom != null) it.showOriginal() else it.translate() } },

@@ -111,7 +111,7 @@ class ScreenshotTest {
                 ) {
                     MovableBrowserBar(
                         hazeState = dev.chrisbanes.haze.rememberHazeState(), expanded = true, tab = null, tabCount = 1,
-                        shieldsActive = true, onShield = {}, onAddress = {}, onTabs = {}, onMenu = {}, onSearch = {}, onCopyLink = {},
+                        shieldsActive = true, onShield = {}, onAddress = {}, onTabs = {}, onMenu = {}, onCopyLink = {},
                     )
                 }
             }

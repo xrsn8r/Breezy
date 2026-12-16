@@ -109,7 +109,6 @@ fun MovableBrowserBar(
     onAddress: () -> Unit,
     onTabs: () -> Unit,
     onMenu: () -> Unit,
-    onSearch: () -> Unit,
     onCopyLink: () -> Unit,
     mediaCount: Int = 0,
     onMedia: () -> Unit = {},
@@ -236,20 +235,6 @@ fun MovableBrowserBar(
                 onTabs = onTabs,
                 onMenu = onMenu,
             )
-            // Search: a compact round button the same height as the bar.
-            androidx.compose.material3.FilledIconButton(
-                onClick = onSearch,
-                modifier = Modifier.size(BarHeight),
-                // Same colours as before (Material's vibrant toolbar button), just smaller.
-                colors = androidx.compose.material3.FloatingToolbarDefaults.vibrantFloatingToolbarColors().let {
-                    androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
-                        containerColor = it.fabContainerColor,
-                        contentColor = it.fabContentColor,
-                    )
-                },
-            ) {
-                Icon(Icons.Rounded.Search, contentDescription = "Search or type URL", Modifier.size(IconSize))
-            }
         }
     }
 }
@@ -344,7 +329,7 @@ private fun FrostedToolbar(
             }
             Row(
                 modifier = Modifier
-                    .widthIn(min = 80.dp, max = if (mediaCount > 0) 128.dp else 176.dp)
+                    .widthIn(min = 120.dp, max = if (mediaCount > 0) 176.dp else 224.dp)
                     .height(36.dp)
                     .onGloballyPositioned { onPillPositioned(it.boundsInRoot()) }
                     .clip(CircleShape)
@@ -357,7 +342,11 @@ private fun FrostedToolbar(
                 if (tab?.isPrivate == true) {
                     Icon(Icons.Rounded.VisibilityOff, "Private tab", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.tertiary)
                     Spacer(Modifier.width(5.dp))
-                } else if (url.isNotEmpty()) {
+                } else if (url.isEmpty()) {
+                    // No page yet (home): the pill is the search box.
+                    Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                } else {
                     Icon(
                         if (secure) Icons.Rounded.Lock else Icons.Rounded.Language,
                         contentDescription = if (secure) "Secure" else "Not secure",
@@ -399,7 +388,7 @@ private fun FrostedToolbar(
     }
 }
 
-/** Height of the floating bar and the search button: compact, close to Safari's bottom bar. */
+/** Height of the floating bar: compact, close to Safari's bottom bar. Tapping the address searches. */
 private val BarHeight = 48.dp
 private val IconSize = 20.dp
 

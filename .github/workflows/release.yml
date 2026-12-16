@@ -118,6 +118,10 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
+          # Tag the commit this run built. Without it the tag lands on the branch's newest commit at
+          # publish time, so releases dispatched close together share a commit and "latest" is a guess.
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           name: Breezy ${{ env.TAG }}
           files: |
             dist/*.apk

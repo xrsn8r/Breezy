@@ -2,6 +2,10 @@
 
 Each release's notes on GitHub (and in Breezy's update prompt) come from its section here.
 
+## 1.0.5
+- Fixed extra empty space under some sites' bottom bars (YouTube's Home / Subscriptions / You
+  bar, for example). Breezy was telling pages the gesture bar overlapped them when it doesn't.
+
 ## 1.0.4
 - The tab count now sits exactly centred in its box on the toolbar.
 

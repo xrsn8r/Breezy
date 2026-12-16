@@ -120,7 +120,10 @@ class MainActivity : ComponentActivity(), TabHost {
                 val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
                 val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
                 v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
-                insets
+                // The page already sits inside the system bars, so don't pass the insets on: WebView
+                // would report them to sites as safe-area insets (env(safe-area-inset-bottom)), and
+                // sites like YouTube would pad their bottom bars for a gesture bar that isn't there.
+                WindowInsetsCompat.CONSUMED
             }
             lifecycleScope.launch { dev.breezy.browser.data.Updater.checkIfDue(applicationContext) }
             lifecycleScope.launch {

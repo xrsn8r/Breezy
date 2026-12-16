@@ -141,7 +141,7 @@ fun Omnibox(
                         modifier = Modifier.clickable { onGo(b.url) },
                     ) { Text(b.title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
-                items(visited.filter { v -> marks.none { it.url == v.url } }.take(3), key = { "h-${it.url}" }) { h ->
+                items(visited.distinctBy { it.url }.filter { v -> marks.none { it.url == v.url } }.take(3), key = { "h-${it.url}" }) { h ->
                     ListItem(
                         supportingContent = { Text(h.url.removePrefix("https://").removePrefix("www."), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         leadingContent = { Icon(Icons.Rounded.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -149,7 +149,8 @@ fun Omnibox(
                         modifier = Modifier.clickable { onGo(h.url) },
                     ) { Text(h.title.ifBlank { UrlInput.display(h.url) }, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
-                items(suggestions.filter { !it.equals(query, true) }.take(4), key = { "s-$it" }) { sug ->
+                // Engines can return the same suggestion twice; duplicate keys crash the list.
+                items(suggestions.filter { !it.equals(query, true) }.distinct().take(4), key = { "s-$it" }) { sug ->
                     ListItem(
                         leadingContent = { Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                         trailingContent = {

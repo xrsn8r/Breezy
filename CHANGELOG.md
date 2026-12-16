@@ -2,6 +2,10 @@
 
 Each release's notes on GitHub (and in Breezy's update prompt) come from its section here.
 
+## 1.0.1
+- Fixed a crash while typing in the address bar when the search engine suggested the same
+  thing twice (for example "ublock origin").
+
 ## 1.0.0
 Breezy 1.0: a face-lift on top of everything from the 0.x releases.
 

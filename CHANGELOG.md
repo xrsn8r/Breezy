@@ -2,6 +2,9 @@
 
 Each release's notes on GitHub (and in Breezy's update prompt) come from its section here.
 
+## 1.0.4
+- The tab count now sits exactly centred in its box on the toolbar.
+
 ## 1.0.3
 - **Search lives in the address bar**: the separate search button is gone. Tap the address to
   search or type a URL; on the home page it shows a search icon. The address has more room.

@@ -376,6 +376,16 @@ private fun FrostedToolbar(
                                 if (tabCount > 99) ":D" else tabCount.toString(),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
+                                // Trim the font's built-in line spacing so the number sits dead
+                                // centre in the box instead of slightly low.
+                                style = androidx.compose.ui.text.TextStyle(
+                                    lineHeight = 10.sp,
+                                    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+                                    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                                        alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                                        trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+                                    ),
+                                ),
                             )
                         }
                     }

@@ -139,6 +139,39 @@ class ScreenshotTest {
         shot("site-controls")
     }
 
+    private object NoHost : dev.breezy.browser.browser.TabHost {
+        override fun openInNewTab(tab: dev.breezy.browser.browser.BrowserTab) {}
+        override fun closeTab(tab: dev.breezy.browser.browser.BrowserTab) {}
+        override fun showFileChooser(callback: android.webkit.ValueCallback<Array<android.net.Uri>>, params: android.webkit.WebChromeClient.FileChooserParams) = false
+        override fun enterFullscreen(view: android.view.View, onExit: () -> Unit) {}
+        override fun exitFullscreen() {}
+        override fun askSitePermission(host: String, kinds: List<String>, onResult: (Boolean, Boolean) -> Unit) {}
+        override fun requestAndroidPermissions(permissions: Array<String>, onResult: (Boolean) -> Unit) {}
+        override fun onMediaStateChanged(tab: dev.breezy.browser.browser.BrowserTab) {}
+        override fun onDownloadStarted(name: String) {}
+        override fun openLinkInNewTab(url: String, private: Boolean) {}
+        override fun onRendererGone(tab: dev.breezy.browser.browser.BrowserTab) {}
+    }
+
+    @Test fun tabGroups() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        dev.breezy.browser.data.SiteSettings.init(app)
+        val m = dev.breezy.browser.browser.TabManager(app, NoHost)
+        val urls = listOf("https://github.com/xrsn8r/Breezy", "https://www.amazon.com/", "https://www.ebay.com/", "https://example.com/", "https://news.ycombinator.com/")
+        val t = urls.map { u -> m.newTab().also { it.deferLoad(u) } }
+        val shop = m.createGroup("Shopping", 4, t[1]); m.moveToGroup(t[2], shop.id)
+        m.createGroup("Dev", 0, t[0])
+        compose.setContent {
+            BreezyTheme(dark = true) {
+                TabsSheet(tabs = m.tabs, current = t[0], onSelect = {}, onClose = {}, onNewTab = {}, onNewPrivateTab = {},
+                    onDismiss = {}, groups = m.groups)
+            }
+        }
+        shot("tab-groups")
+        compose.onNodeWithText("Shopping · 2").performClick()
+        shot("tab-groups-filtered")
+    }
+
     @Test fun bookmarks() {
         compose.setContent { BreezyTheme(dark = true) { BookmarksScreen(onOpen = {}, onDismiss = {}) } }
         shot("bookmarks")

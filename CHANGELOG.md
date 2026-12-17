@@ -2,7 +2,21 @@
 
 Each release's notes on GitHub (and in Breezy's update prompt) come from its section here.
 
-## 1.0.6
+## 1.0.7
+Test build for 1.1: tab groups.
+
+- **Tab groups.** Long-press a tab in the switcher → **Add to group** → pick a group or make a new
+  one (name + colour). Grouped tabs get an outline in their group's colour.
+- **Filter by group** with the chips at the top of the switcher. While a group is showing,
+  **New tab** opens inside it, and the pencil lets you rename or recolour the group, ungroup it
+  (tabs stay open) or close all its tabs.
+- Links opened in a new tab join the group of the page they came from.
+- Groups are saved with your tabs and come back after restarting Breezy. A group disappears when
+  its last tab leaves it.
+- **Animations**: tab cards slide into place as tabs open, close or move between groups.
+- **Pull to refresh** gives a haptic tick when you've pulled far enough to refresh (and a softer
+  one if you pull back).
+
 Test build for 1.1: one screen per site.
 
 - **Shields is now the site's settings screen.** Tap the shield: everything Breezy remembers for

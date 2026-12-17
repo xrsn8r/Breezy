@@ -81,6 +81,8 @@ class BrowserTab(
         private set
     var title by mutableStateOf("")
         private set
+    /** The tab group this tab belongs to (see [TabManager.groups]), or null. */
+    var groupId by mutableStateOf<Long?>(null)
     var favicon by mutableStateOf<Bitmap?>(null)
         private set
     var progress by mutableFloatStateOf(0f)
@@ -254,13 +256,13 @@ class BrowserTab(
             allowContentAccess = false
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
-            WebSettingsCompat.setSafeBrowsingEnabled(settings, true)
+            runCatching { WebSettingsCompat.setSafeBrowsingEnabled(settings, true) }
         }
         // With a dark context theme, pages always see prefers-color-scheme: dark (sites with a real
         // dark theme use it). Algorithmic recoloring of everything else is opt-in: it breaks
         // already-dark sites that don't declare color-scheme (invisible buttons and form text).
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, dark && AppSettings.forceDarkAllSites)
+            runCatching { WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, dark && AppSettings.forceDarkAllSites) }
         }
         cookieManager().setAcceptThirdPartyCookies(this, false)
         setFindListener { active, count, done -> if (done) findResult = if (count > 0) active to count else 0 to 0 }
@@ -375,7 +377,7 @@ class BrowserTab(
         if (agentChanged) webView.settings.userAgentString = agent
         // Takes effect on the next load. Only meaningful with dark web pages on (the dark context).
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, dark && (site.forceDark ?: AppSettings.forceDarkAllSites))
+            runCatching { WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, dark && (site.forceDark ?: AppSettings.forceDarkAllSites)) }
         }
         // CookieManager's accept flag is global, so it follows the tab being shown.
         cookieManager().setAcceptCookie(site.cookies)

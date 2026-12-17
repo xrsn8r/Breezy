@@ -130,6 +130,7 @@ fun BrowserScreen(
         omniboxOpen = false
         newTabMode = false
         newTabPrivate = false
+        tabs.pendingGroup = null
         tabs.current?.chromeVisible = true
     }
 
@@ -230,8 +231,8 @@ fun BrowserScreen(
                     initial = if (newTabMode) "" else tab?.url.orEmpty(),
                     tabs = tabs.tabs,
                     onGo = ::navigate,
-                    onSwitchTab = { tabs.select(it); omniboxOpen = false; newTabMode = false },
-                    onDismiss = { omniboxOpen = false; newTabMode = false; newTabPrivate = false },
+                    onSwitchTab = { tabs.select(it); omniboxOpen = false; newTabMode = false; tabs.pendingGroup = null },
+                    onDismiss = { omniboxOpen = false; newTabMode = false; newTabPrivate = false; tabs.pendingGroup = null },
                     backdrop = omniboxBackdrop,
                 )
             }
@@ -362,9 +363,17 @@ fun BrowserScreen(
                 current = tab,
                 onSelect = { tabs.select(it); tabsOpen = false },
                 onClose = onCloseTab,
-                onNewTab = { tabsOpen = false; openNewTab() },
+                onNewTab = { group -> tabsOpen = false; tabs.pendingGroup = group; openNewTab() },
                 onNewPrivateTab = { tabsOpen = false; openNewTab(private = true) },
                 onDismiss = { tabsOpen = false },
+                groups = tabs.groups,
+                actions = TabGroupActions(
+                    onMove = tabs::moveToGroup,
+                    onCreate = { name, color, t -> tabs.createGroup(name, color, t) },
+                    onUpdate = tabs::updateGroup,
+                    onUngroup = tabs::ungroup,
+                    onCloseGroup = tabs::closeGroup,
+                ),
             )
         }
 

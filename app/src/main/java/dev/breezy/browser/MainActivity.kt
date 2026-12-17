@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity(), TabHost {
             // overlay, so it composites like in any other browser (not through Compose layers).
             val root = FrameLayout(this)
             // Pull-to-refresh wraps a fixed container (the WebView inside it changes with the tab).
-            val refresh = androidx.swiperefreshlayout.widget.SwipeRefreshLayout(this).apply {
+            val refresh = dev.breezy.browser.browser.HapticSwipeRefreshLayout(this).apply {
                 addView(webHost, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 setOnChildScrollUpCallback { _, _ ->
                     !AppSettings.pullToRefresh || tabs.current?.webView?.canScrollVertically(-1) != false
@@ -300,10 +300,14 @@ class MainActivity : ComponentActivity(), TabHost {
 
     // --- TabHost -------------------------------------------------------------------------------
 
-    override fun openInNewTab(tab: BrowserTab) = tabs.add(tab)
+    // Tabs opened from a page join the opener's group, like Chrome.
+    override fun openInNewTab(tab: BrowserTab) {
+        tab.groupId = tabs.current?.groupId
+        tabs.add(tab)
+    }
 
     override fun openLinkInNewTab(url: String, private: Boolean) {
-        tabs.newTab(url, private = private)
+        tabs.newTab(url, private = private, group = tabs.current?.groupId)
     }
 
     private fun offerCrashReport(report: String) {

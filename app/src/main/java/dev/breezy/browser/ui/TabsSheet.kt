@@ -5,7 +5,14 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
@@ -77,9 +84,10 @@ class TabGroupActions(
     val onUpdate: (TabManager.TabGroup) -> Unit = {},
     val onUngroup: (Long) -> Unit = {},
     val onCloseGroup: (Long) -> Unit = {},
+    /** A tab was dragged onto another one. */
+    val onDropOnto: (dragged: BrowserTab, target: BrowserTab) -> Unit = { _, _ -> },
 )
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun TabsSheet(
     hazeState: dev.chrisbanes.haze.HazeState? = null,
@@ -100,6 +108,24 @@ fun TabsSheet(
     val shown = if (shownGroup == null) tabs else tabs.filter { it.groupId == shownGroup.id }
     var menuFor by remember { mutableStateOf<BrowserTab?>(null) }
     var editing by remember { mutableStateOf<GroupEdit?>(null) }
+
+    // Drag a tab onto another to group them. Hold to pick it up; let go without moving for the menu.
+    val cardBounds = remember { androidx.compose.runtime.mutableStateMapOf<Long, androidx.compose.ui.geometry.Rect>() }
+    var dragging by remember { mutableStateOf<BrowserTab?>(null) }
+    var dragOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) } // finger, in root coords, at pickup
+    var dragOffset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val currentShown by androidx.compose.runtime.rememberUpdatedState(shown)
+    val currentActions by androidx.compose.runtime.rememberUpdatedState(actions)
+    // Read fresh from state each time (the gesture handlers outlive recompositions).
+    fun targetNow(): BrowserTab? = dragging?.let { d ->
+        val finger = dragOrigin + dragOffset
+        currentShown.firstOrNull { it !== d && cardBounds[it.id]?.contains(finger) == true }
+    }
+    val dropTarget = targetNow()
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    androidx.compose.runtime.LaunchedEffect(dropTarget) {
+        if (dropTarget != null) haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
+    }
 
     BreezySheet(hazeState, onDismissRequest = onDismiss) {
         Spacer(Modifier.height(20.dp))
@@ -148,7 +174,7 @@ fun TabsSheet(
             }
         } else if (tabs.size > 1) {
             Text(
-                "Long-press a tab to put it in a group",
+                "Drag a tab onto another to group them",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, top = 4.dp),
@@ -175,7 +201,21 @@ fun TabsSheet(
                     enableDismissFromEndToStart = AppSettings.swipeToCloseTabs,
                     onDismiss = { onClose(t) },
                     // Cards slide into place as tabs open, close or move between groups.
-                    modifier = Modifier.animateItem().graphicsLayer {
+                    modifier = Modifier
+                        // Same modifiers whether or not it's being dragged: swapping them mid-gesture
+                        // would reset the touch handling and cancel the drag.
+                        .zIndex(if (dragging === t) 1f else 0f)
+                        .animateItem(placementSpec = if (dragging === t) null else androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(
+                            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                        ))
+                        .graphicsLayer {
+                        if (dragging === t) {
+                            translationX = dragOffset.x; translationY = dragOffset.y
+                            scaleX = 1.05f; scaleY = 1.05f
+                            shadowElevation = 16.dp.toPx(); this.shape = shape; clip = true
+                        } else if (dropTarget === t) {
+                            scaleX = 0.94f; scaleY = 0.94f
+                        }
                         val f = (1f - kotlin.math.abs(runCatching { dismiss.requireOffset() }.getOrDefault(0f)) / (size.width.coerceAtLeast(1f))).coerceIn(0f, 1f)
                         alpha = 0.3f + 0.7f * f
                     },
@@ -186,16 +226,56 @@ fun TabsSheet(
                             containerColor = if (selected) frostedFill(MaterialTheme.colorScheme.primaryContainer, tint = MaterialTheme.colorScheme.primaryContainer)
                             else frostedFill(MaterialTheme.colorScheme.surfaceContainerHigh),
                         ),
-                        // In "All", a grouped tab wears its group's colour.
-                        border = if (group != null && shownGroup == null) BorderStroke(2.dp, groupColor(group.color)) else null,
+                        // In "All", a grouped tab wears its group's colour; a drop target gets a highlight.
+                        border = when {
+                            dropTarget === t -> BorderStroke(3.dp, group?.let { groupColor(it.color) } ?: MaterialTheme.colorScheme.primary)
+                            group != null && shownGroup == null -> BorderStroke(2.dp, groupColor(group.color))
+                            else -> null
+                        },
                         modifier = Modifier
                             .height(120.dp)
+                            .onGloballyPositioned { if (dragging !== t) cardBounds[t.id] = it.boundsInRoot() }
                             .clip(shape)
-                            .combinedClickable(
-                                onClick = { onSelect(t) },
-                                onLongClick = { menuFor = t },
-                                onLongClickLabel = "Group tab",
-                            ),
+                            .clickable {
+                                if (dragging == null) onSelect(t)
+                            }
+                            // Screen readers get the group menu as an action (touch uses hold above).
+                            .semantics {
+                                customActions = listOf(CustomAccessibilityAction("Group tab") { menuFor = t; true })
+                            }
+                            // Inside the click handler so it sees the finger first: after a hold it
+                            // claims the release, so the hold doesn't also count as a tap.
+                            .pointerInput(t) {
+                                var moved = false
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { at ->
+                                        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                        dragOrigin = (cardBounds[t.id]?.topLeft ?: androidx.compose.ui.geometry.Offset.Zero) + at
+                                        dragOffset = androidx.compose.ui.geometry.Offset.Zero
+                                        moved = false
+                                        dragging = t
+                                    },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        dragOffset += amount
+                                        if (dragOffset.getDistance() > viewConfiguration.touchSlop) moved = true
+                                    },
+                                    onDragEnd = {
+                                        val target = targetNow()
+                                        dragging = null
+                                        when {
+                                            target != null -> currentActions.onDropOnto(t, target)
+                                            !moved -> menuFor = t // held without dragging: the group menu
+                                        }
+                                        dragOffset = androidx.compose.ui.geometry.Offset.Zero
+                                    },
+                                    onDragCancel = {
+                                        dragging = null
+                                        dragOffset = androidx.compose.ui.geometry.Offset.Zero
+                                    },
+                                )
+                            },
+
                     ) {
                         Column(Modifier.padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {

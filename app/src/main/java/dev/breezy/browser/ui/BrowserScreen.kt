@@ -373,6 +373,9 @@ fun BrowserScreen(
                     onUpdate = tabs::updateGroup,
                     onUngroup = tabs::ungroup,
                     onCloseGroup = tabs::closeGroup,
+                    onDropOnto = { dragged, target ->
+                        tabs.groupTogether(dragged, target, TabGroupColors.size) { TabGroupColors[it].first }
+                    },
                 ),
             )
         }

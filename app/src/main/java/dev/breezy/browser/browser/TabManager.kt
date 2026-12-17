@@ -59,6 +59,23 @@ class TabManager(private val context: Context, private val host: TabHost) {
         pruneGroups()
     }
 
+    /**
+     * [dragged] was dropped onto [target] in the tab switcher: it joins [target]'s group, or the
+     * two start a new group (coloured with the first unused colour, named by [nameFor]).
+     */
+    fun groupTogether(dragged: BrowserTab, target: BrowserTab, colors: Int, nameFor: (Int) -> String) {
+        if (dragged === target) return
+        val existing = group(target.groupId)
+        if (existing != null) {
+            moveToGroup(dragged, existing.id)
+            return
+        }
+        val used = groups.map { it.color }.toSet()
+        val color = (0 until colors).firstOrNull { it !in used } ?: (groups.size % colors)
+        val g = createGroup(nameFor(color), color, target)
+        moveToGroup(dragged, g.id)
+    }
+
     /** Dissolve a group; its tabs stay open. */
     fun ungroup(id: Long) {
         tabs.filter { it.groupId == id }.forEach { it.groupId = null }

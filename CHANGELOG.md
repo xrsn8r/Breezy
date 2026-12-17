@@ -2,7 +2,15 @@
 
 Each release's notes on GitHub (and in Breezy's update prompt) come from its section here.
 
-## 1.0.7
+## 1.0.8
+Test build for 1.1: drag to group.
+
+- **Drag a tab onto another to group them.** In the tab switcher, hold a tab until it lifts, drag
+  it onto another tab and let go. If that tab is in a group, the dragged tab joins it; otherwise
+  the two start a new group (rename it with the pencil). The tab under your finger shrinks and
+  lights up, with a tick, when it's a valid drop.
+- Holding a tab without dragging still opens **Add to group**.
+
 Test build for 1.1: tab groups.
 
 - **Tab groups.** Long-press a tab in the switcher → **Add to group** → pick a group or make a new

@@ -44,6 +44,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ToggleButton
@@ -300,21 +302,75 @@ fun SiteControls(
     config: SiteConfig,
     onChange: ((SiteConfig) -> SiteConfig) -> Unit,
     onForget: () -> Unit,
+    onTextSize: () -> Unit = {},
 ) {
     var confirmForget by remember { mutableStateOf(false) }
+    val clear = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent)
     Column {
+        ListItem(
+            supportingContent = { Text(if (config.desktop) "Loads the desktop version, every visit" else "Mobile version") },
+            trailingContent = { Switch(config.desktop, { v -> onChange { it.copy(desktop = v) } }) },
+            colors = clear,
+        ) { Text("Desktop site") }
+        // Recoloring only exists while websites are shown dark (Settings → Appearance).
+        if (AppSettings.darkWebPages) {
+            val global = AppSettings.forceDarkAllSites
+            ListItem(
+                supportingContent = {
+                    Text(
+                        when (config.forceDark) {
+                            null -> "Default: " + if (global) "on (all sites)" else "off, unless the site has a dark theme"
+                            true -> "Recolored dark on this site"
+                            false -> "Never recolored on this site"
+                        },
+                    )
+                },
+                colors = clear,
+            ) { Text("Force dark") }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ) {
+                val options = listOf<Pair<String, Boolean?>>("Default" to null, "On" to true, "Off" to false)
+                options.forEachIndexed { i, (label, value) ->
+                    ToggleButton(
+                        checked = config.forceDark == value,
+                        onCheckedChange = { onChange { it.copy(forceDark = value) } },
+                        shapes = when (i) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text(label) }
+                }
+            }
+        }
+        ListItem(
+            supportingContent = { Text(config.textZoom?.let { "$it% on this site" } ?: "Default (${AppSettings.textZoom}%)") },
+            colors = clear,
+            modifier = Modifier.clickable(onClick = onTextSize),
+        ) { Text("Text size") }
         ListItem(
             supportingContent = { Text(if (config.javascript) "Allowed" else "Blocked on this site") },
             trailingContent = { Switch(config.javascript, { v -> onChange { it.copy(javascript = v) } }) },
+            colors = clear,
         ) { Text("JavaScript") }
         ListItem(
             supportingContent = { Text(if (config.cookies) "Allowed (third-party always blocked)" else "Blocked on this site") },
             trailingContent = { Switch(config.cookies, { v -> onChange { it.copy(cookies = v) } }) },
+            colors = clear,
         ) { Text("Cookies") }
         PermissionRow("Camera", config.camera) { v -> onChange { it.copy(camera = v) } }
         PermissionRow("Microphone", config.microphone) { v -> onChange { it.copy(microphone = v) } }
         PermissionRow("Location", config.location) { v -> onChange { it.copy(location = v) } }
         Spacer(Modifier.height(8.dp))
+        if (!config.isDefault) {
+            TextButton(
+                onClick = { onChange { dev.breezy.browser.data.SiteConfig() } },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            ) { Text("Reset site settings") }
+        }
         OutlinedButton(
             onClick = { confirmForget = true },
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -335,6 +391,7 @@ fun SiteControls(
 @Composable
 private fun PermissionRow(label: String, value: SitePermission, onPick: (SitePermission) -> Unit) {
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
         trailingContent = {
             Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                 SitePermission.entries.forEachIndexed { i, p ->

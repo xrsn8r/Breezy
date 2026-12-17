@@ -214,8 +214,8 @@ android {
         applicationId = "dev.breezy.browser"
         minSdk = minSdkVersion
         targetSdk = 36
-        versionCode = 52
-        versionName = "1.0.5"
+        versionCode = 53
+        versionName = "1.0.6"
     }
 
     // Optional release signing from the environment (CI secrets); falls back to the debug key.

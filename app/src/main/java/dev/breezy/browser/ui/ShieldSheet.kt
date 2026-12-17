@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.RemoveModerator
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -61,6 +60,7 @@ fun ShieldSheet(
     onGlobalToggle: (Boolean) -> Unit,
     onUpdateLists: () -> Unit,
     onManageLists: () -> Unit,
+    onTextSize: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val url = tab?.url.orEmpty()
@@ -133,8 +133,37 @@ fun ShieldSheet(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
-            HorizontalDivider()
+            // --- This site: everything Breezy remembers for it, in one place ----------------------
+            if (host != null && tab != null) {
+                val sites by dev.breezy.browser.data.SiteSettings.all.collectAsState()
+                val cfg = sites[host.lowercase().removePrefix("www.")] ?: dev.breezy.browser.data.SiteConfig()
+                val scope = rememberCoroutineScope()
+                SectionLabel("This site")
+                SiteControls(
+                    host = host,
+                    config = cfg,
+                    onTextSize = onTextSize,
+                    onChange = { transform ->
+                        val before = dev.breezy.browser.data.SiteSettings.get(host)
+                        dev.breezy.browser.data.SiteSettings.update(host, transform)
+                        val after = dev.breezy.browser.data.SiteSettings.get(host)
+                        tab.applySiteSettings()
+                        val needsReload = before.javascript != after.javascript || before.cookies != after.cookies ||
+                            before.desktop != after.desktop || before.forceDark != after.forceDark
+                        if (needsReload) tab.reload()
+                    },
+                    onForget = {
+                        scope.launch {
+                            dev.breezy.browser.data.SiteData.forget(host)
+                            tab.applySiteSettings()
+                            tab.reload()
+                        }
+                    },
+                )
+            }
+
+            // --- Everywhere ------------------------------------------------------------------------
+            SectionLabel("Everywhere")
             ListItem(
                 colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                 supportingContent = {
@@ -164,32 +193,6 @@ fun ShieldSheet(
             val stats by dev.breezy.browser.data.Stats.snapshot.collectAsState()
             LaunchedEffect(Unit) { dev.breezy.browser.data.Stats.flush() }
             StatsCard(stats)
-            if (host != null && tab != null) {
-                val sites by dev.breezy.browser.data.SiteSettings.all.collectAsState()
-                val cfg = sites[host.removePrefix("www.")] ?: dev.breezy.browser.data.SiteConfig()
-                val scope = rememberCoroutineScope()
-                Spacer(Modifier.height(16.dp))
-                Text("Site settings for $host", style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth())
-                SiteControls(
-                    host = host,
-                    config = cfg,
-                    onChange = { transform ->
-                        val before = dev.breezy.browser.data.SiteSettings.get(host)
-                        dev.breezy.browser.data.SiteSettings.update(host, transform)
-                        val after = dev.breezy.browser.data.SiteSettings.get(host)
-                        tab.applySiteSettings()
-                        if (before.javascript != after.javascript || before.cookies != after.cookies) tab.reload()
-                    },
-                    onForget = {
-                        scope.launch {
-                            dev.breezy.browser.data.SiteData.forget(host)
-                            tab.applySiteSettings()
-                            tab.reload()
-                        }
-                    },
-                )
-            }
             TextButton(onClick = onManageLists) { Text("Manage filter lists") }
             Text(
                 "Powered by Brave's adblock-rust engine",
@@ -198,4 +201,15 @@ fun ShieldSheet(
             )
         }
     }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Spacer(Modifier.height(20.dp))
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, bottom = 4.dp),
+    )
 }

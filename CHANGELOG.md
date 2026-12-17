@@ -2,7 +2,21 @@
 
 Each release's notes on GitHub (and in Breezy's update prompt) come from its section here.
 
-## 1.0.5
+## 1.0.6
+Test build for 1.1: one screen per site.
+
+- **Shields is now the site's settings screen.** Tap the shield: everything Breezy remembers for
+  the site you're on is under **This site**, and the global blocking options are under
+  **Everywhere** below it.
+- **Desktop site is remembered per site.** Turn it on once (from Shields or the menu) and that site
+  always loads its desktop version, in every tab, until you turn it off.
+- **Force dark per site.** Default / On / Off: recolor a site that has no dark theme, or stop
+  recoloring one that breaks, without changing the setting for every site. (Shown while
+  dark websites are on.)
+- **Text size** is on the same screen, plus a **Reset site settings** button.
+- **Settings → Shields → Customized sites** lists every site you've changed (Shields down, desktop,
+  dark, JavaScript, permissions…) with a button to reset each one.
+
 - Fixed extra empty space under some sites' bottom bars (YouTube's Home / Subscriptions / You
   bar, for example). Breezy was telling pages the gesture bar overlapped them when it doesn't.
 

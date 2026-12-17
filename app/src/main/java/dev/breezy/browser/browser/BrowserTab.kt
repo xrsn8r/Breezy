@@ -359,14 +359,31 @@ class BrowserTab(
         profileName?.let { runCatching { androidx.webkit.ProfileStore.getInstance().getProfile(it)?.cookieManager }.getOrNull() }
             ?: CookieManager.getInstance()
 
-    /** Apply JavaScript / cookie / text-size settings for [host] (call before navigating there). */
-    fun applySiteSettings(host: String? = pageHost) {
+    /**
+     * Apply [host]'s settings (JavaScript, cookies, text size, desktop site, force dark). Call
+     * before navigating there. Returns true if the user agent changed, which WebView answers by
+     * loading the current page again.
+     */
+    fun applySiteSettings(host: String? = pageHost): Boolean {
         val site = dev.breezy.browser.data.SiteSettings.get(host)
         webView.settings.javaScriptEnabled = site.javascript
         webView.settings.textZoom = site.textZoom ?: AppSettings.textZoom
+        desktopMode = site.desktop
+        // Only touch the user agent when it actually changes: setting it mid-load restarts the load.
+        val agent = if (site.desktop) desktopUserAgent else mobileUserAgent
+        val agentChanged = webView.settings.userAgentString != agent
+        if (agentChanged) webView.settings.userAgentString = agent
+        // Takes effect on the next load. Only meaningful with dark web pages on (the dark context).
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, dark && (site.forceDark ?: AppSettings.forceDarkAllSites))
+        }
         // CookieManager's accept flag is global, so it follows the tab being shown.
         cookieManager().setAcceptCookie(site.cookies)
+        return agentChanged
     }
+
+    private val desktopUserAgent: String
+        get() = mobileUserAgent.replace(Regex("\\(Linux; Android[^)]*\\)"), "(X11; Linux x86_64)").replace(" Mobile", "")
 
     // --- Find in page -----------------------------------------------------------------------------
 
@@ -548,14 +565,17 @@ class BrowserTab(
         list.getItemAtIndex(list.currentIndex + step)?.url?.toUri()
     }.getOrNull()
 
+    /** Switch the desktop site on or off for this site (remembered), and reload it that way. */
     fun toggleDesktopMode() {
-        desktopMode = !desktopMode
-        webView.settings.userAgentString = if (desktopMode) {
-            mobileUserAgent.replace(Regex("\\(Linux; Android[^)]*\\)"), "(X11; Linux x86_64)")
-                .replace(" Mobile", "")
-        } else mobileUserAgent
-        webView.settings.useWideViewPort = true
-        webView.reload()
+        val host = pageHost
+        if (host == null) {
+            // No site yet (new tab): just this tab.
+            desktopMode = !desktopMode
+            webView.settings.userAgentString = if (desktopMode) desktopUserAgent else mobileUserAgent
+            return
+        }
+        dev.breezy.browser.data.SiteSettings.update(host) { it.copy(desktop = !it.desktop) }
+        if (!applySiteSettings(host)) webView.reload()
     }
 
     private var deferredUrl: String? = null
@@ -723,7 +743,12 @@ class BrowserTab(
                     // Register this site's scriptlets before its document is created (also on redirects).
                     prepareScriptlets(request.url)
                     preparePrivacy(request.url)
-                    applySiteSettings(request.url.host)
+                    if (applySiteSettings(request.url.host) && request.method.equals("GET", true) && !request.isRedirect) {
+                        // Moving between a desktop-site site and a mobile one: this request was
+                        // built with the old user agent, so start it again with the new one.
+                        webView.loadUrl(original)
+                        return true
+                    }
                 }
                 return false
             }

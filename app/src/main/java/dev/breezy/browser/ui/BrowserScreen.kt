@@ -380,6 +380,7 @@ fun BrowserScreen(
                 onGlobalToggle = { Shield.setEnabled(it); tab?.reload() },
                 onUpdateLists = { scope.launch { Shield.updateLists(context.applicationContext) } },
                 onManageLists = { shieldOpen = false; settingsOpen = true },
+                onTextSize = { shieldOpen = false; textSizeOpen = true },
                 onDismiss = { shieldOpen = false },
             )
         }

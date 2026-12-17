@@ -286,13 +286,24 @@ fun SettingsScreen(
                         AppSettings.farbling, AppSettings::updateFarbling)
                     ToggleRow("Update lists automatically", "Weekly, on Wi-Fi",
                         AppSettings.autoUpdateLists, AppSettings::updateAutoUpdateLists)
-                    if (state.allowlist.isNotEmpty()) {
-                        SubHeader("Shields down on")
-                        state.allowlist.sorted().forEach { host ->
+                    // Every site with something changed: Shields down and/or per-site settings.
+                    val siteConfigs by dev.breezy.browser.data.SiteSettings.all.collectAsState()
+                    val customized = (state.allowlist + siteConfigs.keys).sorted()
+                    if (customized.isNotEmpty()) {
+                        SubHeader("Customized sites")
+                        customized.forEach { host ->
+                            val notes = buildList {
+                                if (host in state.allowlist) add("Shields down")
+                                addAll(siteConfigs[host]?.summary().orEmpty())
+                            }
                             ListItem(
+                                supportingContent = { Text(notes.joinToString(" · "), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                 trailingContent = {
-                                    IconButton(onClick = { Shield.setSiteAllowed(host, false) }) {
-                                        Icon(Icons.Rounded.Delete, "Turn shields back on for $host")
+                                    IconButton(onClick = {
+                                        Shield.setSiteAllowed(host, false)
+                                        dev.breezy.browser.data.SiteSettings.reset(host)
+                                    }) {
+                                        Icon(Icons.Rounded.Delete, "Reset $host to defaults")
                                     }
                                 },
                                 colors = cardItemColors(),

@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -117,6 +118,25 @@ class ScreenshotTest {
             }
         }
         shot("toolbar")
+    }
+
+    @Test fun siteControls() {
+        compose.setContent {
+            BreezyTheme(dark = true) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Column(
+                        androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                    ) {
+                        SiteControls(
+                            host = "example.com",
+                            config = dev.breezy.browser.data.SiteConfig(desktop = true, forceDark = false, textZoom = 120),
+                            onChange = {}, onForget = {},
+                        )
+                    }
+                }
+            }
+        }
+        shot("site-controls")
     }
 
     @Test fun bookmarks() {

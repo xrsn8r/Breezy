@@ -214,8 +214,8 @@ android {
         applicationId = "dev.breezy.browser"
         minSdk = minSdkVersion
         targetSdk = 36
-        versionCode = 55
-        versionName = "1.0.8"
+        versionCode = 56
+        versionName = "1.0.9"
     }
 
     // Optional release signing from the environment (CI secrets); falls back to the debug key.
@@ -309,6 +309,11 @@ dependencies {
     implementation(libs.haze)
     implementation(libs.haze.blur)
     implementation(libs.androidx.media)
+    // Breezy's video player (downloads, direct video links, "Open with").
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.exoplayer.dash)
+    implementation(libs.media3.ui)
     implementation(libs.androidx.swiperefreshlayout)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

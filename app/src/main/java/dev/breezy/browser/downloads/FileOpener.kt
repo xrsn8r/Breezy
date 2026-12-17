@@ -38,7 +38,11 @@ object FileOpener {
     }
 
     private fun launch(activity: Activity, job: DownloadJob) {
-        val intent = Downloads.openIntent(job) ?: return
+        val view = Downloads.openIntent(job) ?: return
+        // Videos and audio play in Breezy's own player.
+        val intent = if (dev.breezy.browser.media.PlayerActivity.canPlay(view.type)) {
+            dev.breezy.browser.media.PlayerActivity.intent(activity, view.data!!, title = job.fileName.substringBeforeLast('.'))
+        } else view
         runCatching { activity.startActivity(intent) }.onFailure {
             Toast.makeText(activity, "No app can open this file", Toast.LENGTH_SHORT).show()
         }

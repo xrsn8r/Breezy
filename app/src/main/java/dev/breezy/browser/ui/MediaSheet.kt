@@ -15,6 +15,8 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.VideoFile
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
@@ -106,11 +108,22 @@ fun MediaSheet(tab: BrowserTab, onStarted: (String) -> Unit, onDismiss: () -> Un
                             supportingContent = { Text(opt.detail, maxLines = 1) },
                             leadingContent = { Icon(if (opt.video) Icons.Rounded.VideoFile else Icons.Rounded.AudioFile, null) },
                             trailingContent = {
+                                Row {
+                                // Play it straight away in Breezy's player (with the page's headers).
+                                androidx.compose.material3.IconButton(onClick = {
+                                    context.startActivity(
+                                        dev.breezy.browser.media.PlayerActivity.intent(
+                                            context, android.net.Uri.parse(opt.url), title = m.pageTitle.ifBlank { null },
+                                            headers = tab.downloadHeaders(opt.url, m), hls = opt.kind == DownloadKind.Hls,
+                                        ),
+                                    )
+                                }) { Icon(Icons.Rounded.PlayArrow, "Play") }
                                 FilledTonalIconButton(onClick = {
                                     val name = downloadName(m, opt.extension)
                                     Downloads.enqueue(opt.url, name, opt.mime, tab.downloadHeaders(opt.url, m), opt.kind)
                                     onStarted(name)
                                 }) { Icon(Icons.Rounded.Download, "Download") }
+                                }
                             },
                         ) { Text(opt.label, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     }

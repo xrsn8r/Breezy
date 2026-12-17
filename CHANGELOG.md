@@ -2,7 +2,20 @@
 
 Each release's notes on GitHub (and in Breezy's update prompt) come from its section here.
 
-## 1.0.8
+## 1.0.9
+Test build for 1.1: Breezy's own video player.
+
+- **Video player** (built on Google's Media3). Opens when you tap a downloaded video or audio file,
+  when you tap ▶ next to a video in the media sheet (plays the stream directly, no download), and
+  from other apps' "Open with" for video and audio files.
+- **Gestures**: swipe up/down on the left half for brightness, the right half for volume;
+  double-tap left/right to skip 10 s (keep tapping to skip further); tap to show the controls.
+- **Lock** (top right) ignores every touch until you tap the screen and press unlock — for watching
+  in bed. **Rotate** switches between portrait and landscape; otherwise the player follows the
+  video's shape.
+- Speed, quality and subtitles are under the ⚙ button. Picture-in-picture when you leave the app
+  while a video is playing. Pauses when headphones are unplugged.
+
 Test build for 1.1: drag to group.
 
 - **Drag a tab onto another to group them.** In the tab switcher, hold a tab until it lifts, drag
